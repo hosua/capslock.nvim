@@ -1,50 +1,41 @@
 # capslock.nvim
 
-Show a warning while Caps Lock is on.
+A non-focusable warning in Neovim while Caps Lock is on. The cursor stays in your buffer. Requires Neovim 0.11+ and a local Linux keyboard with a readable Caps Lock LED.
 
 ## Install
 
-Private repo: lazy.nvim loads the local checkout, and only clones from
-GitHub (which needs `gh auth setup-git`) when the checkout is missing.
-
 ```lua
--- lua/configs/lazy.lua
-dev = { path = "~/dev", fallback = true },
-
--- lua/plugins/capslock.lua
-return { { "hosua/capslock.nvim", dev = true, cmd = { "CapsLock" }, opts = {} } }
-```
-
-## Commands
-
-| Command | What it does |
-|---|---|
-
-## Default keymaps
-
-None are installed unless `keymaps = true`. Suggested:
-
-| Key | Command |
-|---|---|
-
-## Configuration
-
-Every option, with its default:
-
-```lua
-require("capslock").setup {
-  notify = true,
+-- lazy.nvim
+{
+  "hosua/capslock.nvim",
+  dev = true,
+  event = "VeryLazy",
+  cmd = "CapsLock",
+  dependencies = { "hosua/opentui.nvim", "hosua/popup.nvim" },
+  opts = {},
 }
 ```
 
-## Health
+Without lazy.nvim, load the dependencies and call `require("capslock").setup()` during startup.
 
-`:checkhealth capslock`
+## Configuration
+
+```lua
+require("capslock").setup {
+  enabled = true,
+  text = "Caps Lock is on",
+  position = "top_right", -- also "center" or "bottom_right"
+  poll_ms = 200,
+  led_glob = "/sys/class/leds/*::capslock/brightness",
+}
+```
+
+- Any nonzero brightness value means on. Keypresses trigger a throttled check; the open warning also polls so it can close without another keypress. There is no idle poll.
+- `User CapsLockOn` and `User CapsLockOff` signal detected transitions. An already-lit LED at startup fires `CapsLockOn`.
+- `:CapsLock toggle` enables or disables monitoring for this session; it does not change the keyboard state. `:CapsLock status` reports the last reading or why monitoring is disabled.
+- `:checkhealth capslock` explains unsupported platforms, SSH sessions, and missing or unreadable LEDs. No mappings or data files are installed.
 
 ## Development
 
-```bash
-make test         # headless unit tests, no dependencies
-make integration  # against a throwaway XDG tree
-make check        # stylua --check
-```
+- `make test` runs unit tests. `make integration` exercises key, event and timer lifecycles with temporary LED files.
+- `make smoke` drives a real 80×24 Neovim in tmux and checks rendered text contrast for catppuccin, ashes and one_light. Set `CAPS_DEPS` to the directory containing `ui`, `base46`, `plenary.nvim`, `opentui.nvim` and `popup.nvim`. `OPENTUI_DIR` and `POPUP_DIR` can override individual checkouts.

@@ -2,10 +2,10 @@
 # Read the actual warning cells from an isolated terminal, not just the float's buffer.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-# shellcheck source=/dev/null
-source "${NVIM_CONFIG_REPO:-$HOME/.config/nvim}/scripts/tmux_smoke.sh"
 export CAPS_DEPS=${CAPS_DEPS:-$HOME/dev/hosua/nvim/submodules}
 core=${OPENTUI_DIR:-$CAPS_DEPS/opentui.nvim}
+# shellcheck source=/dev/null
+source "$core/tests/smoke/lib.sh"
 root=$(mktemp -d)
 export CAPS_LED=$root/brightness XDG_DATA_HOME=$root/data XDG_CACHE_HOME=$root/cache XDG_CONFIG_HOME=$root/config XDG_STATE_HOME=$root/state
 unset SSH_CONNECTION
@@ -17,6 +17,7 @@ for CAPS_THEME in catppuccin ashes one_light; do
     smoke_reject 'Caps Lock is on'
     echo 1 > "$CAPS_LED"
     smoke_keys l
+    nvim --server "$root/nvim" --remote-expr 'wait(2000, {-> len(nvim_list_wins()) == 2})' | grep -Fx 0
     smoke_expect 'Caps Lock is on'
     bg=$(nvim --server "$root/nvim" --remote-expr "luaeval('require(\"opentui.theme\").resolve().tokens.bg')")
     rgb=$(printf '%d,%d,%d' "0x${bg:1:2}" "0x${bg:3:2}" "0x${bg:5:2}")
