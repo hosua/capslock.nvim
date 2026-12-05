@@ -1,0 +1,3 @@
+- `docs/media/notice.png`: a bordered warning float, top right, reading "⚠ Caps Lock is on" over a three-line buffer (fake LED set to 1, then a key typed); keys: `j`, `:call writefile(['1'], $CAPS_LED)`, `jk`; README section: Usage.
+- `docs/media/notice-off.png`: the same buffer after the fake LED is set to 0; the warning is gone and no key press was needed; README section: Usage.
+- `docs/media/notice.gif`: the whole flow, off to on to off; README section: Usage.
