@@ -35,8 +35,6 @@ local function sample(s)
   local changed = on ~= s.on
   s.on = on
   if on and not s.notice then
-    local timer = assert(vim.uv.new_timer())
-    s.poll = timer
     s.notice = require("opentui.ui").notice(s.cfg.text, {
       level = "warn",
       position = s.cfg.position,
@@ -44,10 +42,12 @@ local function sample(s)
       dismiss_on = { event = "User CapsLockOff" },
       focusable = false,
       on_close = function()
-        close_timer(timer)
+        close_timer(s.poll)
         s.poll, s.notice = nil, nil
       end,
     })
+    local timer = assert(vim.uv.new_timer())
+    s.poll = timer
     timer:start(
       s.cfg.poll_ms,
       s.cfg.poll_ms,
@@ -90,7 +90,7 @@ function M.setup(opts)
   local s = { cfg = cfg, on = false }
   current = s
   if not cfg.enabled then
-    s.reason = "disabled by configuration"
+    s.reason = "turned off in configuration"
     return
   end
   s.reason = led.unavailable(vim.uv.os_uname().sysname, vim.env.SSH_CONNECTION)
@@ -117,7 +117,7 @@ end
 
 function M.toggle()
   local cfg = vim.deepcopy(config.get())
-  cfg.enabled = current == nil or current.reason ~= nil
+  cfg.enabled = current == nil or not current.cfg.enabled
   M.setup(cfg)
 end
 
