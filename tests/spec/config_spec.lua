@@ -17,7 +17,7 @@ describe("config", function()
 
   it("does not mutate the defaults table", function()
     local before = vim.deepcopy(config.defaults)
-    config.resolve { notify = false }
+    config.resolve { enabled = false }
     eq(before, config.defaults)
   end)
 end)

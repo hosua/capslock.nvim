@@ -5,7 +5,11 @@ local M = {}
 
 --- @class CapsLockConfig
 M.defaults = {
-  notify = true,
+  enabled = true,
+  text = "Caps Lock is on",
+  position = "top_right",
+  poll_ms = 200,
+  led_glob = "/sys/class/leds/*::capslock/brightness",
 }
 
 local resolved
@@ -29,7 +33,16 @@ end
 function M.resolve(opts)
   opts = opts or {}
   local unknown = unknown_keys(opts, M.defaults, "", {})
-  resolved = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
+  local cfg = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
+  vim.validate("enabled", cfg.enabled, "boolean")
+  vim.validate("text", cfg.text, "string")
+  vim.validate("led_glob", cfg.led_glob, "string")
+  assert(vim.tbl_contains({ "top_right", "bottom_right", "center" }, cfg.position), "invalid capslock.position")
+  assert(
+    type(cfg.poll_ms) == "number" and cfg.poll_ms >= 1 and cfg.poll_ms % 1 == 0,
+    "poll_ms must be a positive integer"
+  )
+  resolved = cfg
   if #unknown > 0 then
     vim.notify("capslock: unknown config key(s): " .. table.concat(unknown, ", "), vim.log.levels.WARN)
   end
