@@ -2,7 +2,15 @@
 local M = {}
 
 --- @type table<string, fun(args: string[], bang: boolean)>
-M.subcommands = {}
+M.subcommands = {
+  toggle = function()
+    require("capslock").toggle()
+    vim.api.nvim_echo({ { require("capslock").status() } }, false, {})
+  end,
+  status = function()
+    vim.api.nvim_echo({ { require("capslock").status() } }, false, {})
+  end,
+}
 
 --- @param fargs string[]
 --- @param bang boolean

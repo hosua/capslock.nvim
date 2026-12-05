@@ -9,6 +9,7 @@ function M.check()
   else
     h.error "Neovim >= 0.11 is required"
   end
+  h.info(require("capslock").status())
   -- Which copy is loaded matters when a dev checkout and a lazy clone coexist.
   local src = debug.getinfo(require("capslock").setup, "S").source:gsub("^@", "")
   h.info("loaded from " .. vim.fn.fnamemodify(src, ":~"))
