@@ -35,6 +35,12 @@ require("capslock").setup {
 - `:CapsLock toggle` enables or disables monitoring for this session; it does not change the keyboard state. `:CapsLock status` reports the last reading or why monitoring is disabled.
 - `:checkhealth capslock` explains unsupported platforms, SSH sessions, and missing or unreadable LEDs. No mappings or data files are installed.
 
+## Memory
+
+- The monitor keeps one `vim.on_key` handler and, while the notice is open, one poll timer. Both are released when the notice closes, on `:CapsLock toggle` and on a new `setup()`. 40 on/off cycles leave no timer, autocommand or handle behind (`tests/integration/monitor_spec.lua`).
+- Measured with `memprobe` (3 runs x 5 iterations, whole process tree) in a bare `nvim --clean` with this plugin, opentui.nvim and popup.nvim: +2.2M after the scenario (dozens of notice cycles, typing sessions, `:CapsLock toggle`, three positions).
+- In a full config the same run shows about +14M after close, and the same typing without this plugin shows +14M too: insert-mode plugins loading on first use, not capslock.nvim.
+
 ## Development
 
 - `make test` runs unit tests. `make integration` exercises key, event and timer lifecycles with temporary LED files.

@@ -73,6 +73,54 @@ describe("LED monitor", function()
     notices[#notices].close()
     eq(before, timers())
   end)
+  it("keeps no timer, autocommand or handle after 40 on/off cycles", function()
+    local function handles()
+      local n = 0
+      vim.uv.walk(function(h)
+        if not h:is_closing() then
+          n = n + 1
+        end
+      end)
+      return n
+    end
+    local function autocmds()
+      return #vim.api.nvim_get_autocmds { event = "User" }
+    end
+    vim.fn.writefile({ "0" }, led)
+    setup()
+    local t0 = timers()
+    -- one cycle first: it also uses up the stale one-shot autocommand an earlier test's notice left
+    local function cycle()
+      local shown = #notices
+      vim.fn.writefile({ "1" }, led)
+      key()
+      ok(vim.wait(1000, function()
+        return #notices == shown + 1
+      end))
+      eq(t0 + 1, timers(), "poll timer while the notice is open")
+      vim.fn.writefile({ "0" }, led)
+      ok(vim.wait(1000, function()
+        return timers() == t0
+      end))
+    end
+    cycle()
+    vim.wait(100, function()
+      return false
+    end)
+    local h0, a0 = handles(), autocmds()
+    for _ = 1, 40 do
+      cycle()
+    end
+    eq(t0, timers())
+    eq(a0, autocmds())
+    -- uv handles close on the next loop turn
+    vim.wait(100, function()
+      return false
+    end)
+    ok(handles() <= h0, ("%d open handles, %d before"):format(handles(), h0))
+    caps.setup { enabled = false, led_glob = led }
+    vim.fn.writefile({ "1" }, led)
+  end)
   it("disables for a missing LED with a health reason", function()
     caps.setup { led_glob = dir .. "/missing" }
     ok(caps.status():find "LED")
